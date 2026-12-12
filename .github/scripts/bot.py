@@ -20,7 +20,7 @@ client = Groq(api_key=os.environ["GROQ_API_KEY"])
 def ask_ai(prompt):
     chat = client.chat.completions.create(
         messages=[{"role": "user", "content": prompt}],
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
     )
     return chat.choices[0].message.content
 
