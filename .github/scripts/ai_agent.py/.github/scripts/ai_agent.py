@@ -13,6 +13,7 @@ headers = {
 }
 
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
+
 def ask_ai(prompt):
     chat = client.chat.completions.create(
         messages=[{"role": "user", "content": prompt}],
@@ -60,12 +61,12 @@ Title: {title}
 Description: {body}"""
 
     text = ask_ai(prompt)
-    
+
     label = "bug"
     if "enhancement" in text.lower():
         label = "enhancement"
     elif "question" in text.lower():
         label = "question"
-        
+
     requests.post(f"{issue_url}/labels", headers=headers, json={"labels": [label]})
     post_comment(f"### 🏷️ Autonomous Bug Triage\n\n{text}")
