@@ -13,7 +13,6 @@ headers = {
 }
 
 client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
 def ask_ai(prompt):
     chat = client.chat.completions.create(
         messages=[{"role": "user", "content": prompt}],
