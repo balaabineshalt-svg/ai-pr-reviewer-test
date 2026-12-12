@@ -6,6 +6,9 @@ token = os.environ["GITHUB_TOKEN"]
 repo = os.environ["GITHUB_REPOSITORY"]
 event_name = os.environ["GITHUB_EVENT_NAME"]
 number = os.environ["ITEM_NUMBER"]
+api_url = os.environ["GITHUB_API_URL"]
+
+API_BASE = f"{api_url}/repos/{repo}"
 
 headers = {
     "Authorization": f"Bearer {token}",
@@ -22,7 +25,7 @@ def ask_ai(prompt):
     return chat.choices[0].message.content
 
 def post_comment(body):
-    url = f"https://github.com{repo}/issues/{number}/comments"
+    url = f"{API_BASE}/issues/{number}/comments"
     requests.post(url, headers=headers, json={"body": body})
 
 if event_name == "pull_request":
@@ -30,7 +33,7 @@ if event_name == "pull_request":
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.v3.diff"
     }
-    diff_url = f"https://github.com{repo}/pulls/{number}"
+    diff_url = f"{API_BASE}/pulls/{number}"
     diff_text = requests.get(diff_url, headers=diff_headers).text
 
     if not diff_text.strip():
@@ -45,7 +48,7 @@ Review this git diff for bugs, security issues, and improvements. Be concise and
     post_comment(f"### 🤖 Autonomous PR Review\n\n{review}")
 
 elif event_name == "issues":
-    issue_url = f"https://github.com{repo}/issues/{number}"
+    issue_url = f"{API_BASE}/issues/{number}"
     issue_data = requests.get(issue_url, headers=headers).json()
     title = issue_data.get("title") or "No title"
     body = issue_data.get("body") or "No description provided."
