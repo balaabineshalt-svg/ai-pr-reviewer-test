@@ -1,8 +1,7 @@
 import os
 import requests
-from google import genai
+from groq import Groq
 
-# 1. Get GitHub info automatically provided by GitHub Actions
 token = os.environ["GITHUB_TOKEN"]
 repo = os.environ["GITHUB_REPOSITORY"]
 event_name = os.environ["GITHUB_EVENT_NAME"]
@@ -13,13 +12,19 @@ headers = {
     "Accept": "application/vnd.github.v3+json"
 }
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = Groq(api_key=os.environ["GROQ_API_KEY"])
+
+def ask_ai(prompt):
+    chat = client.chat.completions.create(
+        messages=[{"role": "user", "content": prompt}],
+        model="llama-3.3-70b-versatile",
+    )
+    return chat.choices[0].message.content
 
 def post_comment(body):
     url = f"https://github.com{repo}/issues/{number}/comments"
     requests.post(url, headers=headers, json={"body": body})
 
-# 2. If a Pull Request was opened -> Review the code
 if event_name == "pull_request":
     diff_headers = {
         "Authorization": f"Bearer {token}",
@@ -28,23 +33,22 @@ if event_name == "pull_request":
     diff_url = f"https://github.com{repo}/pulls/{number}"
     diff_text = requests.get(diff_url, headers=diff_headers).text
 
+    if not diff_text.strip():
+        diff_text = "No code changes detected."
+
     prompt = f"""You are an expert senior software engineer reviewing a Pull Request.
 Review this git diff for bugs, security issues, and improvements. Be concise and helpful:
 
 {diff_text[:15000]}"""
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt
-    )
-    post_comment(f"### 🤖 Autonomous PR Review\n\n{response.text}")
+    review = ask_ai(prompt)
+    post_comment(f"### 🤖 Autonomous PR Review\n\n{review}")
 
-# 3. If an Issue was opened -> Triage the bug
 elif event_name == "issues":
     issue_url = f"https://github.com{repo}/issues/{number}"
     issue_data = requests.get(issue_url, headers=headers).json()
-    title = issue_data.get("title", "")
-    body = issue_data.get("body", "")
+    title = issue_data.get("title") or "No title"
+    body = issue_data.get("body") or "No description provided."
 
     prompt = f"""You are a bug triage assistant. Analyze this GitHub issue.
 1. Classify it as ONLY ONE label: 'bug', 'enhancement', or 'question'.
@@ -56,13 +60,8 @@ SUMMARY: <your summary>
 Title: {title}
 Description: {body}"""
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt
-    )
-    text = response.text
+    text = ask_ai(prompt)
     
-    # Apply label automatically
     label = "bug"
     if "enhancement" in text.lower():
         label = "enhancement"
