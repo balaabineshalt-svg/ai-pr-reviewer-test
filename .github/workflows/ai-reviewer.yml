@@ -33,4 +33,4 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           ITEM_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
-        run: python .github/scripts/ai_agent.py
+        run: python .github/scripts/bot.py
